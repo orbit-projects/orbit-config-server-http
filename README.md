@@ -68,10 +68,10 @@ the watcher with the application lifecycle and compose bounded retry behavior de
 
 ## Status and documentation
 
-This is an unpublished v0.1.0-alpha candidate. See the package-specific [documentation index](docs/README.md),
-[architecture](docs/architecture/overview.md), [operations](docs/operations/README.md), and
-[security guidance](docs/security/overview.md). The HTTP API shape is an Orbit adapter contract;
-it is not an established third-party server standard.
+This is an unpublished v0.1.0-alpha candidate and supports Python 3.11 through 3.14. See the
+package-specific [documentation index](docs/README.md), [architecture](docs/architecture/overview.md),
+[operations](docs/operations/README.md), and [security guidance](docs/security/overview.md). The
+HTTP API shape is an Orbit adapter contract; it is not an established third-party server standard.
 
 ## Development
 
