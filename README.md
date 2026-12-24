@@ -5,8 +5,11 @@
 versioned HTTP API. It owns an asynchronous HTTPX client, fetches complete configuration snapshots,
 and exposes an opt-in polling stream. Core and the capability remain independent of HTTPX.
 
+From the Orbit workspace root, install Core, the configuration contract, and the HTTP adapter:
+
 ```bash
-python -m pip install orbit-core orbit-config-server orbit-config-server-http
+python -m pip install \
+  -e ./orbit-core -e ./orbit-config-server -e ./orbit-config-server-http
 ```
 
 ## Provider endpoint
