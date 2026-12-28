@@ -263,6 +263,34 @@ async def test_cancelled_request_propagates_and_client_close_is_idempotent() -> 
         await current.fetch()
 
 
+@pytest.mark.anyio
+async def test_close_waits_for_active_fetch_before_closing_http_client() -> None:
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def handler(_request: httpx.Request) -> httpx.Response:
+        entered.set()
+        await release.wait()
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={"version": 1, "config": {"enabled": True}},
+        )
+
+    current = provider(handler)
+    fetch_task = asyncio.create_task(current.fetch())
+    await entered.wait()
+    close_task = asyncio.create_task(current.aclose())
+    await asyncio.sleep(0)
+
+    assert not close_task.done()
+    release.set()
+    assert (await fetch_task).version == 1
+    await close_task
+    with pytest.raises(HTTPConfigurationProviderError, match="closed"):
+        await current.fetch()
+
+
 @pytest.mark.parametrize(
     ("base_url", "options"),
     [

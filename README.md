@@ -47,7 +47,8 @@ finally:
 
 Use `async with` when provider lifetime is bounded by one scope. Attach `provider.watch()` to an
 application-managed task and cancel/await it before `aclose()`. The provider does not create a
-background task by itself.
+background task by itself. `aclose()` waits for an active fetch and shares client cleanup among
+concurrent callers; cancellation is propagated after cleanup completes.
 
 ## Security and limits
 

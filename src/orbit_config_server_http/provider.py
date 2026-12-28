@@ -124,6 +124,7 @@ class HTTPRemoteConfigurationProvider(
         self._fetch_lock = asyncio.Lock()
         self._latest: RemoteConfigSnapshot | None = None
         self._closed = False
+        self._close_task: asyncio.Task[None] | None = None
 
     async def __aenter__(self) -> HTTPRemoteConfigurationProvider:
         """Return this provider while its owned HTTP client remains open."""
@@ -138,6 +139,7 @@ class HTTPRemoteConfigurationProvider(
         """Fetch, validate, and return one complete versioned JSON configuration snapshot."""
         self._ensure_open()
         async with self._fetch_lock:
+            self._ensure_open()
             headers = {"accept": "application/json"}
             if self._token is not None:
                 headers["authorization"] = f"Bearer {self._token.get_secret_value()}"
@@ -224,11 +226,30 @@ class HTTPRemoteConfigurationProvider(
             await asyncio.sleep(delay)
 
     async def aclose(self) -> None:
-        """Close the provider-owned HTTP client; repeated calls are safe."""
-        if self._closed:
-            return
-        self._closed = True
-        await self._client.aclose()
+        """Drain an active fetch and close the client once before propagating cancellation."""
+        task = self._close_task
+        retry_failed_close = (
+            task is not None and task.done() and (task.cancelled() or task.exception() is not None)
+        )
+        if task is None or retry_failed_close:
+            self._closed = True
+            task = asyncio.create_task(self._finish_close())
+            self._close_task = task
+
+        cancelled = False
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                cancelled = True
+        task.result()
+        if cancelled:
+            raise asyncio.CancelledError
+
+    async def _finish_close(self) -> None:
+        """Close after any fetch that already owns the client has completed."""
+        async with self._fetch_lock:
+            await self._client.aclose()
 
     def _ensure_open(self) -> None:
         """Reject new operations after this provider has been closed."""
