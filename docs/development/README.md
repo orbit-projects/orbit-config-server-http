@@ -1,10 +1,9 @@
 # Development and validation
 
-Install sibling Core and capability packages from this workspace before the adapter's development
-extra. Then run the package CI commands:
+Install Orbit Core and the configuration capability from the package sources configured for
+development. Then run the package checks:
 
 ```bash
-python -m pip install -e ../orbit-core -e ../orbit-config-server
 python -m pip install -e '.[dev]'
 pytest -q
 ruff check src tests
