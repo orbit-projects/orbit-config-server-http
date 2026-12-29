@@ -5,12 +5,8 @@
 versioned HTTP API. It owns an asynchronous HTTPX client, fetches complete configuration snapshots,
 and exposes an opt-in polling stream. Core and the capability remain independent of HTTPX.
 
-From the Orbit workspace root, install Core, the configuration contract, and the HTTP adapter:
-
-```bash
-python -m pip install \
-  -e ./orbit-core -e ./orbit-config-server -e ./orbit-config-server-http
-```
+Install this adapter, Orbit Core, and the configuration capability from the package sources
+configured for your application.
 
 ## Provider endpoint
 
@@ -70,17 +66,19 @@ deterministic timing is needed. Keep the Core watermark in durable application s
 explicitly during application shutdown. This package does not retry transient failures; supervise
 the watcher with the application lifecycle and compose bounded retry behavior deliberately.
 
-## Status and documentation
+## Documentation
 
-This is an unpublished v0.1.0-alpha candidate and supports Python 3.11 through 3.14. See the
+The package supports Python 3.11 through 3.14. See the
 package-specific [documentation index](docs/README.md), [architecture](docs/architecture/overview.md),
 [operations](docs/operations/README.md), and [security guidance](docs/security/overview.md). The
 HTTP API shape is an Orbit adapter contract; it is not an established third-party server standard.
 
 ## Development
 
+Install Orbit Core and the configuration capability from the package sources configured for
+development. Then run:
+
 ```bash
-python -m pip install -e ../orbit-core -e ../orbit-config-server
 python -m pip install -e '.[dev]'
 pytest
 ruff check src tests
