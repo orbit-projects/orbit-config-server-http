@@ -14,6 +14,7 @@ Duplicate JSON keys and nonstandard numeric constants are rejected. Do not place
 traces, exception context, metric labels, URLs, or remote error bodies. HTTP status codes are safe
 to record as bounded numeric attributes; response content and provider exception messages are not.
 
-`allow_insecure_http=True` is for local development only. It disables transport confidentiality and
-server authentication; never use it across an untrusted network. A bearer token over HTTP is
-exposed to network observers.
+`allow_insecure_http=True` is limited to `localhost` and numeric loopback addresses for local
+development. It disables transport confidentiality and server authentication; never use it across
+an untrusted network. Remote HTTP endpoints are rejected even when the option is enabled. A bearer
+token over HTTP is exposed to network observers.

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import math
 import random
@@ -78,17 +79,19 @@ class HTTPRemoteConfigurationProvider(
             _ = parsed.port
         except ValueError:
             raise ValueError("base_url must be a valid absolute URL.") from None
-        allowed_schemes = {"https", "http"} if allow_insecure_http else {"https"}
+        scheme = parsed.scheme.lower()
         if (
-            parsed.scheme.lower() not in allowed_schemes
+            scheme not in {"https", "http"}
             or not hostname
             or parsed.username is not None
             or parsed.password is not None
             or parsed.query
             or parsed.fragment
+            or (scheme == "http" and (not allow_insecure_http or not _is_loopback(hostname)))
         ):
             raise ValueError(
-                "base_url must use HTTPS and must not contain credentials or query data."
+                "base_url must use HTTPS; HTTP is limited to explicitly enabled loopback hosts, "
+                "and URLs must not contain credentials or query data."
             )
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
             raise TypeError("timeout must be a number.")
@@ -157,7 +160,10 @@ class HTTPRemoteConfigurationProvider(
                         )
                     content_length = response.headers.get("content-length")
                     if content_length is not None and (
-                        not content_length.isdecimal() or int(content_length) > _MAX_RESPONSE_BYTES
+                        not content_length.isascii()
+                        or not content_length.isdecimal()
+                        or len(content_length) > len(str(_MAX_RESPONSE_BYTES))
+                        or int(content_length) > _MAX_RESPONSE_BYTES
                     ):
                         raise HTTPConfigurationProviderError(
                             "Remote configuration response exceeds its size limit."
@@ -262,6 +268,16 @@ def _is_json_media_type(value: str) -> bool:
     return value == "application/json" or (
         value.startswith("application/") and value.endswith("+json")
     )
+
+
+def _is_loopback(hostname: str) -> bool:
+    """Return whether a host is localhost or a numeric loopback address."""
+    if hostname.lower().rstrip(".") == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
 
 
 def _decode_response(payload: bytes) -> tuple[int, object]:
