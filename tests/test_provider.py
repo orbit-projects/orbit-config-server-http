@@ -143,6 +143,22 @@ async def test_response_body_limit_is_enforced() -> None:
 
 
 @pytest.mark.anyio
+async def test_malformed_oversized_content_length_is_rejected_without_integer_conversion() -> None:
+    current = provider(
+        lambda _: httpx.Response(
+            200,
+            headers={"content-type": "application/json", "content-length": "9" * 5_000},
+            content=b"{}",
+        )
+    )
+    try:
+        with pytest.raises(HTTPConfigurationProviderError, match="size limit"):
+            await current.fetch()
+    finally:
+        await current.aclose()
+
+
+@pytest.mark.anyio
 async def test_nested_and_non_finite_values_fail_before_recursive_encoding() -> None:
     nested: object = True
     for _ in range(70):
@@ -295,6 +311,7 @@ async def test_close_waits_for_active_fetch_before_closing_http_client() -> None
     ("base_url", "options"),
     [
         ("http://config.example.test", {}),
+        ("http://config.example.test", {"allow_insecure_http": True}),
         ("https://user:pass@config.example.test", {}),
         ("https://config.example.test?token=unsafe", {}),
     ],
